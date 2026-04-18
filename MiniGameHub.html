@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniGame Hub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(135deg,#4c1d95 0%,#5b21b6 20%,#7c3aed 40%,#8b5cf6 60%,#a78bfa 100%);min-height:100vh;color:#fff;overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.4;pointer-events:none;z-index:0;animation:float-orb 20s infinite ease-in-out}
+.orb-1{width:400px;height:400px;background:#a855f7;top:-100px;left:-100px}
+.orb-2{width:300px;height:300px;background:#ec4899;top:40%;right:-100px;animation-delay:-5s}
+.orb-3{width:350px;height:350px;background:#3b82f6;bottom:-100px;left:30%;animation-delay:-10s}
+@keyframes float-orb{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-30px) scale(1.1)}66%{transform:translate(-20px,20px) scale(.9)}}
+.back-btn{position:fixed;top:20px;left:20px;background:rgba(255,255,255,.15);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.25);color:#fff;padding:12px 24px;border-radius:50px;cursor:pointer;font-size:15px;font-weight:600;transition:all .3s ease;z-index:100;display:flex;align-items:center;gap:8px}
+.back-btn:hover{background:rgba(255,255,255,.25);transform:translateX(-5px);box-shadow:0 6px 25px rgba(139,92,246,.4)}
+.header{text-align:center;padding:100px 20px 50px;position:relative;z-index:1}
+.main-title{font-size:clamp(2.2rem,5vw,3.8rem);font-weight:800;margin-bottom:16px;background:linear-gradient(to right,#fff,#e9d5ff,#fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 30px rgba(168,85,247,.6));animation:title-glow 3s ease-in-out infinite alternate}
+@keyframes title-glow{from{filter:drop-shadow(0 0 20px rgba(168,85,247,.5))}to{filter:drop-shadow(0 0 40px rgba(236,72,153,.6))}}
+.description{font-size:clamp(1rem,2vw,1.25rem);color:rgba(255,255,255,.85);max-width:550px;margin:0 auto;line-height:1.6}
+.ad-container{position:relative;z-index:1;margin:20px auto;background:rgba(0,0,0,.2);border:2px dashed rgba(255,255,255,.25);border-radius:16px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.5);font-size:13px;font-weight:500;overflow:hidden}
+.ad-label{position:absolute;top:6px;right:12px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.4);background:rgba(0,0,0,.3);padding:2px 8px;border-radius:4px}
+.ad-top{width:90%;max-width:728px;height:90px}
+.ad-middle{width:90%;max-width:970px;height:250px;margin:40px auto}
+.section{max-width:1200px;margin:0 auto;padding:30px 20px;position:relative;z-index:1}
+.section-title{font-size:1.7rem;font-weight:700;margin-bottom:25px;display:flex;align-items:center;gap:12px}
+.section-icon{font-size:2rem}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.game-card{background:rgba(255,255,255,.1);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:28px;cursor:pointer;transition:all .4s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden}
+.game-card:hover{transform:translateY(-12px) scale(1.02);box-shadow:0 25px 50px rgba(0,0,0,.3),0 0 40px rgba(139,92,246,.3);border-color:rgba(255,255,255,.35)}
+.game-icon-wrap{width:70px;height:70px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05));border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin-bottom:18px;box-shadow:0 8px 32px rgba(0,0,0,.2);transition:transform .3s}
+.game-card:hover .game-icon-wrap{transform:scale(1.15) rotate(-5deg)}
+.game-title{font-size:1.25rem;font-weight:700;margin-bottom:8px}
+.game-desc{font-size:.9rem;color:rgba(255,255,255,.7);line-height:1.5}
+.play-badge{display:inline-block;margin-top:16px;padding:8px 20px;background:linear-gradient(135deg,#8b5cf6,#d946ef);border-radius:20px;font-weight:600;font-size:.85rem;opacity:0;transform:translateY(8px);transition:all .3s ease}
+.game-card:hover .play-badge{opacity:1;transform:translateY(0)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);backdrop-filter:blur(15px);z-index:1000;justify-content:center;align-items:center;padding:20px;animation:fadeIn .3s ease}
+.modal-overlay.active{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{background:linear-gradient(145deg,#1e1b4b,#312e81);border-radius:28px;width:100%;max-width:850px;max-height:92vh;overflow:hidden;border:2px solid rgba(139,92,246,.4);box-shadow:0 0 80px rgba(139,92,246,.3),0 25px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:slideUp .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideUp{from{transform:translateY(50px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.modal-title-text{font-size:1.4rem;font-weight:700;display:flex;align-items:center;gap:10px}
+.modal-close{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:1.5rem;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:rgba(239,68,68,.8);transform:rotate(90deg)}
+.modal-body{padding:24px;overflow-y:auto;flex:1}
+.game-canvas{border-radius:16px;box-shadow:0 0 40px rgba(139,92,246,.25);max-width:100%;display:block;margin:0 auto;background:#0f0f1e}
+.game-toolbar{display:flex;justify-content:center;gap:12px;margin:16px 0;flex-wrap:wrap}
+.btn{padding:10px 22px;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:all .2s;font-size:.95rem}
+.btn-primary{background:linear-gradient(135deg,#8b5cf6,#d946ef);color:#fff;box-shadow:0 4px 15px rgba(139,92,246,.4)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(139,92,246,.6)}
+.btn-secondary{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.btn-secondary:hover{background:rgba(255,255,255,.2)}
+.score-board{text-align:center;font-size:1.3rem;font-weight:700;color:#e9d5ff;margin-bottom:12px;text-shadow:0 0 20px rgba(168,85,247,.5)}
+.instructions{background:rgba(255,255,255,.05);padding:12px 18px;border-radius:12px;margin-bottom:16px;font-size:.9rem;color:rgba(255,255,255,.75);border-left:4px solid #8b5cf6}
+.footer{text-align:center;padding:40px 20px;color:rgba(255,255,255,.5);font-size:.9rem;position:relative;z-index:1}
+@media(max-width:768px){.games-grid{grid-template-columns:1fr}.header{padding:80px 20px 40px}}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+<button class="back-btn" onclick="handleBack()">← Back</button>
+<header class="header">
+<h1 class="main-title">Webpage Mini-Game Navigation</h1>
+<p class="description">Click the card to play exciting mini-games immediately. No downloads needed!</p>
+</header>
+<div class="ad-container ad-top"><span class="ad-label">Ad</span><span>728×90 Ad Space - Insert AdSense</span></div>
+<section class="section">
+<h2 class="section-title"><span class="section-icon">🔥</span>Popular Mini-Games</h2>
+<div class="games-grid">
+<div class="game-card" onclick="launchGame('tictactoe')"><div class="game-icon-wrap">⭕</div><h3 class="game-title">Neon Tic-Tac-Toe</h3><p class="game-desc">Classic X vs O with neon glow. Play against smart AI!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('snake')"><div class="game-icon-wrap">🐍</div><h3 class="game-title">Neon Snake</h3><p class="game-desc">Eat glowing orbs, grow longer. Classic addictive fun!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('pong')"><div class="game-icon-wrap">🏓</div><h3 class="game-title">Neon Pong</h3><p class="game-desc">Bat the glowing ball back and forth. First to 5 wins!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('colorshift')"><div class="game-icon-wrap">🎨</div><h3 class="game-title">Color Shift</h3><p class="game-desc">Match your color to falling bars. Fast reflex action!</p><span class="play-badge">▶ Play Now</span></div>
+</div>
+</section>
+<div class="ad-container ad-middle"><span class="ad-label">Ad</span><span>970×250 Ad Space - Insert AdSense</span></div>
+<section class="section">
+<h2 class="section-title"><span class="section-icon">✨</span>Creative Aesthetic Games</h2>
+<div class="games-grid">
+<div class="game-card" onclick="launchGame('particles')"><div class="game-icon-wrap">✨</div><h3 class="game-title">Particle Flow</h3><p class="game-desc">Move mouse to create beautiful glowing particle art. Relaxing!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('orbit')"><div class="game-icon-wrap">🌌</div><h3 class="game-title">Orbit Catcher</h3><p class="game-desc">Click to launch orbiting rings that catch falling stars!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('gravity')"><div class="game-icon-wrap">🪐</div><h3 class="game-title">Gravity Balls</h3><p class="game-desc">Click to attract glowing orbs. Create physics art!</p><span class="play-badge">▶ Play Now</span></div>
+<div class="game-card" onclick="launchGame('neon2048')"><div class="game-icon-wrap">🔢</div><h3 class="game-title">Neon 2048</h3><p class="game-desc">Merge glowing tiles to reach 2048. Strategic puzzle!</p><span class="play-badge">▶ Play Now</span></div>
+</div>
+</section>
+<div class="ad-container" style="width:90%;max-width:336px;height:280px;margin:30px auto;"><span class="ad-label">Ad</span><span>300×250 Ad Space</span></div>
+<footer class="footer"><p>© 2024 MiniGame Hub. All games run directly in your browser!</p></footer>
+<div class="modal-overlay" id="gameModal" onclick="if(event.target===this)closeGame()">
+<div class="modal-box">
+<div class="modal-header"><div class="modal-title-text"><span id="mIcon">🎮</span><span id="mTitle">Game</span></div><button class="modal-close" onclick="closeGame()">×</button></div>
+<div class="modal-body" id="mBody"></div>
+</div>
+</div>
+<script>
+let currentGame=null,animFrameId=null,intervalId=null;
+function handleBack(){if(document.getElementById('gameModal').classList.contains('active'))closeGame();else window.history.back()}
+function launchGame(type){
+const games={
+tictactoe:{name:'Neon Tic-Tac-Toe',icon:'⭕',init:initTTT},
+snake:{name:'Neon Snake',icon:'🐍',init:initSnake},
+pong:{name:'Neon Pong',icon:'🏓',init:initPong},
+colorshift:{name:'Color Shift',icon:'🎨',init:initCS},
+particles:{name:'Particle Flow',icon:'✨',init:initParticles},
+orbit:{name:'Orbit Catcher',icon:'🌌',init:initOrbit},
+gravity:{name:'Gravity Balls',icon:'🪐',init:initGravity},
+neon2048:{name:'Neon 2048',icon:'🔢',init:init2048}
+};
+const g=games[type];
+document.getElementById('mIcon').textContent=g.icon;
+document.getElementById('mTitle').textContent=g.name;
+document.getElementById('gameModal').classList.add('active');
+document.body.style.overflow='hidden';
+currentGame=type;
+setTimeout(()=>g.init(),100)
+}
+function closeGame(){
+document.getElementById('gameModal').classList.remove('active');
+document.body.style.overflow='';
+if(animFrameId)cancelAnimationFrame(animFrameId);
+if(intervalId)clearInterval(intervalId);
+document.getElementById('mBody').innerHTML='';
+currentGame=null
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGame()});
+function createCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.className='game-canvas';return c}
+function getCtx(c){return c.getContext('2d')}
+function initParticles(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Move mouse to create glowing particle art. Click to burst!</div><div class="game-toolbar"><button class="btn btn-secondary" onclick="clearParticles()">🗑 Clear</button><button class="btn btn-primary" onclick="changePColor()">🎨 Change Color</button></div><div id="pContainer" style="display:flex;justify-content:center;"></div>';
+const W=700,H=450;
+const canvas=createCanvas(Math.min(W,window.innerWidth-60),H);
+document.getElementById('pContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+let particles=[];
+let hue=0;
+let mouse={x:-100,y:-100};
+function changePColor(){hue=(hue+60)%360}
+window.changePColor=changePColor;
+window.clearParticles=()=>{particles=[]};
+function addParticle(x,y,burst=false){
+const count=burst?20:3;
+for(let i=0;i<count;i++){
+particles.push({
+x,y,
+vx:(Math.random()-.5)*(burst?6:2),
+vy:(Math.random()-.5)*(burst?6:2),
+life:1,
+decay:.01+Math.random()*.02,
+size:burst?Math.random()*6+2:Math.random()*3+1,
+hue:hue+Math.random()*40
+})
+}
+}
+function drawParticles(){
+ctx.fillStyle='rgba(15,15,30,.15)';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+particles.forEach((p,i)=>{
+p.x+=p.vx;
+p.y+=p.vy;
+p.life-=p.decay;
+p.vx*=.98;
+p.vy*=.98;
+if(p.life<=0){
+particles.splice(i,1);
+return
+}
+ctx.globalAlpha=p.life;
+ctx.shadowBlur=15;
+ctx.shadowColor=`hsl(${p.hue},80%,60%)`;
+ctx.fillStyle=`hsl(${p.hue},80%,60%)`;
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+ctx.fill()
+});
+ctx.globalAlpha=1;
+ctx.shadowBlur=0;
+if(mouse.x>0){
+addParticle(mouse.x,mouse.y);
+hue=(hue+.5)%360
+}
+animFrameId=requestAnimationFrame(drawParticles)
+}
+canvas.addEventListener('mousemove',e=>{
+const rect=canvas.getBoundingClientRect();
+mouse.x=e.clientX-rect.left;
+mouse.y=e.clientY-rect.top
+});
+canvas.addEventListener('mouseleave',()=>{mouse.x=-100});
+canvas.addEventListener('click',e=>{
+const rect=canvas.getBoundingClientRect();
+addParticle(e.clientX-rect.left,e.clientY-rect.top,true)
+});
+drawParticles()
+}
+
+function initOrbit(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Click anywhere to launch orbiting rings. Catch falling stars!</div><div class="score-board">Score: <span id="orbScore">0</span> | Lives: <span id="orbLives">❤️❤️❤️</span></div><div id="orbContainer" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="startOrbit()">▶ Start</button><button class="btn btn-secondary" onclick="resetOrbit()">🔄 Reset</button></div>';
+const W=600,H=500;
+const canvas=createCanvas(Math.min(W,window.innerWidth-60),H);
+document.getElementById('orbContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+const scale=canvas.width/W;
+let orbits,stars,score,lives,running,spawnTimer;
+function resetOrbit(){
+orbits=[];
+stars=[];
+score=0;
+lives=3;
+spawnTimer=0;
+running=false;
+updateOrbUI();
+drawOrbit()
+}
+function updateOrbUI(){
+document.getElementById('orbScore').textContent=score;
+document.getElementById('orbLives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives)
+}
+function drawOrbit(){
+ctx.fillStyle='rgba(15,15,30,.3)';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+orbits.forEach(o=>{
+ctx.shadowBlur=20;
+ctx.shadowColor=o.color;
+ctx.strokeStyle=o.color;
+ctx.lineWidth=3;
+ctx.beginPath();
+ctx.arc(o.cx*scale,o.cy,o.r*scale,0,Math.PI*2);
+ctx.stroke();
+const ox=o.cx+Math.cos(o.angle)*o.r;
+const oy=o.cy/scale+Math.sin(o.angle)*o.r;
+ctx.fillStyle='#fff';
+ctx.beginPath();
+ctx.arc(ox*scale,oy*scale,6,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0
+});
+stars.forEach(s=>{
+ctx.shadowBlur=20;
+ctx.shadowColor='#fbbf24';
+ctx.fillStyle='#fbbf24';
+ctx.beginPath();
+const sx=s.x*scale,sy=s.y*scale;
+for(let i=0;i<5;i++){
+const a=(i*4*Math.PI/5)-Math.PI/2;
+const r=i%2===0?8:4;
+const px=sx+Math.cos(a)*r;
+const py=sy+Math.sin(a)*r;
+if(i===0)ctx.moveTo(px,py);
+else ctx.lineTo(px,py)
+}
+ctx.closePath();
+ctx.fill();
+ctx.shadowBlur=0
+})
+}
+function updateOrbit(){
+spawnTimer++;
+if(spawnTimer>80){
+stars.push({x:Math.random()*(W-40)+20,y:-20,speed:1.5+Math.random()*2});
+spawnTimer=0
+}
+orbits.forEach(o=>{
+o.angle+=o.speed;
+o.life--
+});
+orbits=orbits.filter(o=>o.life>0);
+stars.forEach(s=>{
+s.y+=s.speed;
+for(const o of orbits){
+const ox=(o.cx+Math.cos(o.angle)*o.r)*scale;
+const oy=(o.cy/scale+Math.sin(o.angle)*o.r)*scale;
+const sx=s.x*scale,sy=s.y*scale;
+const dist=Math.hypot(ox-sx,oy-sy);
+if(dist<20){
+s.caught=true;
+score+=10
+}
+}
+});
+stars=stars.filter(s=>{
+if(s.caught)return false;
+if(s.y>H){
+lives--;
+updateOrbUI();
+if(lives<=0){
+running=false;
+clearInterval(intervalId);
+document.getElementById('orbScore').textContent=score+' - Game Over!'
+}
+return false
+}
+return true
+});
+updateOrbUI();
+drawOrbit()
+}
+window.startOrbit=()=>{
+if(!running){
+running=true;
+intervalId=setInterval(updateOrbit,1000/60)
+}
+};
+window.resetOrbit=()=>{
+running=false;
+clearInterval(intervalId);
+resetOrbit()
+};
+canvas.addEventListener('click',e=>{
+const rect=canvas.getBoundingClientRect();
+const x=(e.clientX-rect.left)/scale;
+const y=(e.clientY-rect.top)/scale;
+const colors=['#8b5cf6','#ec4899','#22d3ee','#f59e0b'];
+orbits.push({
+cx:x,cy:y*scale,r:40+Math.random()*30,
+angle:0,speed:.08,life:200,
+color:colors[Math.floor(Math.random()*colors.length)]
+});
+if(!running)drawOrbit()
+});
+resetOrbit()
+}
+
+function initGravity(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Click and hold to attract glowing orbs. Watch them dance!</div><div class="game-toolbar"><button class="btn btn-secondary" onclick="resetGravity()">🔄 Reset</button><button class="btn btn-primary" onclick="addBalls()">➕ Add 5 Balls</button></div><div id="gravContainer" style="display:flex;justify-content:center;"></div>';
+const W=700,H=450;
+const canvas=createCanvas(Math.min(W,window.innerWidth-60),H);
+document.getElementById('gravContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+let balls=[];
+let attractor=null;
+function createBall(){
+const colors=['#ef4444','#22c55e','#3b82f6','#eab308','#ec4899','#22d3ee'];
+return{
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+vx:(Math.random()-.5)*4,
+vy:(Math.random()-.5)*4,
+r:8+Math.random()*12,
+color:colors[Math.floor(Math.random()*colors.length)],
+glow:15+Math.random()*15
+}
+}
+function resetGravity(){
+balls=[];
+for(let i=0;i<15;i++)balls.push(createBall())
+}
+window.resetGravity=resetGravity;
+window.addBalls=()=>{
+for(let i=0;i<5;i++)balls.push(createBall())
+};
+function updateGravity(){
+ctx.fillStyle='rgba(15,15,30,.2)';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+balls.forEach(b=>{
+if(attractor){
+const dx=attractor.x-b.x;
+const dy=attractor.y-b.y;
+const dist=Math.hypot(dx,dy);
+if(dist>5){
+const force=200/(dist*dist+100);
+b.vx+=(dx/dist)*force;
+b.vy+=(dy/dist)*force
+}
+}
+b.vx*=.98;
+b.vy*=.98;
+b.x+=b.vx;
+b.y+=b.vy;
+if(b.x<b.r){b.x=b.r;b.vx*=-.8}
+if(b.x>canvas.width-b.r){b.x=canvas.width-b.r;b.vx*=-.8}
+if(b.y<b.r){b.y=b.r;b.vy*=-.8}
+if(b.y>canvas.height-b.r){b.y=canvas.height-b.r;b.vy*=-.8}
+ctx.shadowBlur=b.glow;
+ctx.shadowColor=b.color;
+ctx.fillStyle=b.color;
+ctx.beginPath();
+ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0;
+ctx.fillStyle='rgba(255,255,255,.3)';
+ctx.beginPath();
+ctx.arc(b.x-b.r*.3,b.y-b.r*.3,b.r*.3,0,Math.PI*2);
+ctx.fill()
+});
+if(attractor){
+ctx.shadowBlur=30;
+ctx.shadowColor='#fff';
+ctx.strokeStyle='rgba(255,255,255,.5)';
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.arc(attractor.x,attractor.y,20,0,Math.PI*2);
+ctx.stroke();
+ctx.shadowBlur=0;
+attractor.life--;
+if(attractor.life<=0)attractor=null
+}
+animFrameId=requestAnimationFrame(updateGravity)
+}
+canvas.addEventListener('mousedown',e=>{
+const rect=canvas.getBoundingClientRect();
+attractor={
+x:e.clientX-rect.left,
+y:e.clientY-rect.top,
+life:60
+}
+});
+canvas.addEventListener('mousemove',e=>{
+if(attractor){
+const rect=canvas.getBoundingClientRect();
+attractor.x=e.clientX-rect.left;
+attractor.y=e.clientY-rect.top
+}
+});
+canvas.addEventListener('mouseup',()=>{attractor=null});
+resetGravity();
+updateGravity()
+}
+
+function init2048(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Use Arrow Keys to slide tiles. When two same numbers touch, they merge!</div><div class="score-board">Score: <span id="2048Score">0</span> | Best: <span id="2048Best">0</span></div><div id="2048Container" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="reset2048()">🔄 New Game</button></div>';
+const size=Math.min(400,window.innerWidth-60);
+const tileSize=size/4;
+const gap=8;
+const canvas=createCanvas(size,size);
+document.getElementById('2048Container').appendChild(canvas);
+const ctx=getCtx(canvas);
+let board,score,best;
+const colors={
+0:'#1e1b4b',
+2:{bg:'#ede9fe',text:'#5b21b6'},
+4:{bg:'#ddd6fe',text:'#5b21b6'},
+8:{bg:'#8b5cf6',text:'#fff'},
+16:{bg:'#7c3aed',text:'#fff'},
+32:{bg:'#6d28d9',text:'#fff'},
+64:{bg:'#5b21b6',text:'#fff'},
+128:{bg:'#ec4899',text:'#fff'},
+256:{bg:'#db2777',text:'#fff'},
+512:{bg:'#be185d',text:'#fff'},
+1024:{bg:'#22d3ee',text:'#1e3a8a'},
+2048:{bg:'#fbbf24',text:'#78350f'}
+};
+function reset2048(){
+board=Array(4).fill().map(()=>Array(4).fill(0));
+score=0;
+best=parseInt(localStorage.getItem('2048best')||'0');
+document.getElementById('2048Best').textContent=best;
+addTile();
+addTile();
+draw2048()
+}
+window.reset2048=reset2048;
+function addTile(){
+const empty=[];
+for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!board[r][c])empty.push([r,c]);
+if(empty.length){
+const[r,c]=empty[Math.floor(Math.random()*empty.length)];
+board[r][c]=Math.random()<.9?2:4
+}
+}
+function draw2048(){
+ctx.fillStyle='#312e81';
+ctx.fillRect(0,0,size,size);
+for(let r=0;r<4;r++){
+for(let c=0;c<4;c++){
+const val=board[r][c];
+const x=c*tileSize+gap;
+const y=r*tileSize+gap;
+const w=tileSize-gap*2;
+const h=tileSize-gap*2;
+const color=colors[val]||{bg:'#f43f5e',text:'#fff'};
+if(val>=128){
+ctx.shadowBlur=20;
+ctx.shadowColor=color.bg
+}
+ctx.fillStyle=color.bg;
+roundRect(ctx,x,y,w,h,6);
+ctx.shadowBlur=0;
+if(val){
+ctx.fillStyle=color.text;
+ctx.font=`bold ${val>=1000?24:32}px sans-serif`;
+ctx.textAlign='center';
+ctx.textBaseline='middle';
+ctx.fillText(val,x+w/2,y+h/2+2)
+}
+}
+}
+document.getElementById('2048Score').textContent=score
+}
+function roundRect(c,x,y,w,h,r){
+c.beginPath();
+c.moveTo(x+r,y);
+c.lineTo(x+w-r,y);
+c.quadraticCurveTo(x+w,y,x+w,y+r);
+c.lineTo(x+w,y+h-r);
+c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+c.lineTo(x+r,y+h);
+c.quadraticCurveTo(x,y+h,x,y+h-r);
+c.lineTo(x,y+r);
+c.quadraticCurveTo(x,y,x+r,y);
+c.closePath();
+c.fill()
+}
+function move(dir){
+let moved=false;
+const newBoard=board.map(row=>[...row]);
+for(let i=0;i<4;i++){
+let line=[];
+for(let j=0;j<4;j++){
+const[r,c]=dir===0?[j,i]:dir===1?[i,3-j]:dir===2?[3-j,i]:[i,j];
+if(newBoard[r][c])line.push(newBoard[r][c])
+}
+for(let k=0;k<line.length-1;k++){
+if(line[k]===line[k+1]){
+line[k]*=2;
+score+=line[k];
+line.splice(k+1,1)
+}
+}
+while(line.length<4)line.push(0);
+for(let j=0;j<4;j++){
+const[r,c]=dir===0?[j,i]:dir===1?[i,3-j]:dir===2?[3-j,i]:[i,j];
+if(newBoard[r][c]!==line[j])moved=true;
+newBoard[r][c]=line[j]
+}
+}
+if(moved){
+board=newBoard;
+if(score>best){
+best=score;
+localStorage.setItem('2048best',best);
+document.getElementById('2048Best').textContent=best
+}
+addTile();
+draw2048();
+if(isGameOver())setTimeout(()=>alert('Game Over! Score: '+score),100)
+}
+}
+function isGameOver(){
+for(let r=0;r<4;r++){
+for(let c=0;c<4;c++){
+if(!board[r][c])return false;
+if(c<3&&board[r][c]===board[r][c+1])return false;
+if(r<3&&board[r][c]===board[r+1][c])return false
+}
+}
+return true
+}
+document.addEventListener('keydown',function handler(e){
+if(currentGame!=='neon2048'){document.removeEventListener('keydown',handler);return}
+switch(e.key){
+case'ArrowUp':e.preventDefault();move(0);break;
+case'ArrowRight':e.preventDefault();move(1);break;
+case'ArrowDown':e.preventDefault();move(2);break;
+case'ArrowLeft':e.preventDefault();move(3);break
+}
+});
+let touchStart=null;
+canvas.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:false});
+canvas.addEventListener('touchend',e=>{
+if(!touchStart)return;
+const dx=e.changedTouches[0].clientX-touchStart.x;
+const dy=e.changedTouches[0].clientY-touchStart.y;
+if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:3);
+else move(dy>0?2:0);
+touchStart=null
+},{passive:false});
+reset2048()
+}
+</script>
+</body>
+</html>
+function initTTT(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Click any cell to place X. Get 3 in a row to win!</div><div class="score-board" id="tttScore">Your Turn (X)</div><div id="tttContainer" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="resetTTT()">🔄 New Game</button></div>';
+const size=Math.min(400,window.innerWidth-60);
+const canvas=createCanvas(size,size);
+document.getElementById('tttContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+let board=Array(9).fill(''),current='X',gameOver=false;
+function draw(){
+ctx.fillStyle='#0f0f1e';
+ctx.fillRect(0,0,size,size);
+ctx.shadowBlur=20;
+ctx.shadowColor='#8b5cf6';
+ctx.strokeStyle='rgba(139,92,246,.6)';
+ctx.lineWidth=3;
+const cs=size/3;
+for(let i=1;i<3;i++){
+ctx.beginPath();
+ctx.moveTo(i*cs,10);
+ctx.lineTo(i*cs,size-10);
+ctx.moveTo(10,i*cs);
+ctx.lineTo(size-10,i*cs);
+ctx.stroke()
+}
+ctx.shadowBlur=0;
+for(let i=0;i<9;i++){
+const x=(i%3)*cs+cs/2,y=Math.floor(i/3)*cs+cs/2;
+if(board[i]==='X')drawX(x,y,cs*.35);
+else if(board[i]==='O')drawO(x,y,cs*.35)
+}
+if(gameOver){
+const win=checkWin(board);
+if(win){
+ctx.shadowBlur=30;
+ctx.shadowColor='#d946ef';
+ctx.strokeStyle='#d946ef';
+ctx.lineWidth=6;
+const[a,b,c]=win;
+const cs2=size/3;
+ctx.beginPath();
+ctx.moveTo((a%3)*cs2+cs2/2,Math.floor(a/3)*cs2+cs2/2);
+ctx.lineTo((c%3)*cs2+cs2/2,Math.floor(c/3)*cs2+cs2/2);
+ctx.stroke();
+ctx.shadowBlur=0
+}
+}
+}
+function drawX(x,y,r){
+ctx.shadowBlur=20;
+ctx.shadowColor='#ec4899';
+ctx.strokeStyle='#ec4899';
+ctx.lineWidth=5;
+ctx.lineCap='round';
+ctx.beginPath();
+ctx.moveTo(x-r,y-r);
+ctx.lineTo(x+r,y+r);
+ctx.moveTo(x+r,y-r);
+ctx.lineTo(x-r,y+r);
+ctx.stroke();
+ctx.shadowBlur=0
+}
+function drawO(x,y,r){
+ctx.shadowBlur=20;
+ctx.shadowColor='#3b82f6';
+ctx.strokeStyle='#3b82f6';
+ctx.lineWidth=5;
+ctx.beginPath();
+ctx.arc(x,y,r,0,Math.PI*2);
+ctx.stroke();
+ctx.shadowBlur=0
+}
+function checkWin(b){
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for(const[a,b1,c]of wins)if(b[a]&&b[a]===b[b1]&&b[a]===b[c])return[a,b1,c];
+return null
+}
+function aiMove(){
+if(gameOver)return;
+let move=-1;
+for(let i=0;i<9;i++)if(!board[i]){
+board[i]='O';
+if(checkWin(board)){move=i;break}
+board[i]=''
+}
+if(move===-1)for(let i=0;i<9;i++)if(!board[i]){
+board[i]='X';
+if(checkWin(board)){move=i;board[i]='';break}
+board[i]=''
+}
+if(move===-1&&!board[4])move=4;
+if(move===-1){
+const corners=[0,2,6,8].filter(i=>!board[i]);
+if(corners.length)move=corners[Math.floor(Math.random()*corners.length)]
+}
+if(move===-1){
+const avail=board.map((v,i)=>v?-1:i).filter(i=>i!==-1);
+move=avail[Math.floor(Math.random()*avail.length)]
+}
+board[move]='O';
+current='X';
+draw();
+const w=checkWin(board);
+if(w){gameOver=true;document.getElementById('tttScore').textContent='AI Wins!'}
+else if(!board.includes('')){gameOver=true;document.getElementById('tttScore').textContent='Draw!'}
+else document.getElementById('tttScore').textContent='Your Turn (X)'
+}
+canvas.addEventListener('click',e=>{
+if(gameOver||current!=='X')return;
+const rect=canvas.getBoundingClientRect();
+const scaleX=canvas.width/rect.width;
+const scaleY=canvas.height/rect.height;
+const x=(e.clientX-rect.left)*scaleX;
+const y=(e.clientY-rect.top)*scaleY;
+const cell=Math.floor(x/(size/3))+Math.floor(y/(size/3))*3;
+if(!board[cell]){
+board[cell]='X';
+current='O';
+draw();
+const w=checkWin(board);
+if(w){gameOver=true;document.getElementById('tttScore').textContent='You Win! 🎉'}
+else if(!board.includes('')){gameOver=true;document.getElementById('tttScore').textContent='Draw!'}
+else{
+document.getElementById('tttScore').textContent='AI Thinking...';
+setTimeout(aiMove,600)
+}
+}
+});
+window.resetTTT=()=>{
+board=Array(9).fill('');
+current='X';
+gameOver=false;
+document.getElementById('tttScore').textContent='Your Turn (X)';
+draw()
+};
+draw()
+}
+
+function initSnake(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Use Arrow Keys or WASD to move. Eat glowing orbs to grow. Avoid walls!</div><div class="score-board">Score: <span id="snakeScore">0</span></div><div id="snakeContainer" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="startSnake()">▶ Start</button><button class="btn btn-secondary" onclick="resetSnake()">🔄 Reset</button></div>';
+const W=20,H=20,CS=22;
+const canvas=createCanvas(W*CS,H*CS);
+document.getElementById('snakeContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+let snake,dir,nextDir,food,score,running;
+function resetSnake(){
+snake=[{x:10,y:10}];
+dir={x:1,y:0};
+nextDir={x:1,y:0};
+food=randomFood();
+score=0;
+running=false;
+document.getElementById('snakeScore').textContent='0';
+drawSnake()
+}
+function randomFood(){
+let f;
+do{f={x:Math.floor(Math.random()*W),y:Math.floor(Math.random()*H)}}
+while(snake.some(s=>s.x===f.x&&s.y===f.y));
+return f
+}
+function drawSnake(){
+ctx.fillStyle='#0f0f1e';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.strokeStyle='rgba(139,92,246,.15)';
+ctx.lineWidth=1;
+for(let i=0;i<=W;i++){ctx.beginPath();ctx.moveTo(i*CS,0);ctx.lineTo(i*CS,H*CS);ctx.stroke()}
+for(let i=0;i<=H;i++){ctx.beginPath();ctx.moveTo(0,i*CS);ctx.lineTo(W*CS,i*CS);ctx.stroke()}
+snake.forEach((s,i)=>{
+const alpha=1-(i/snake.length)*.6;
+ctx.shadowBlur=i===0?15:0;
+ctx.shadowColor='#22c55e';
+ctx.fillStyle=`rgba(34,197,94,${alpha})`;
+ctx.beginPath();
+ctx.roundRect(s.x*CS+1,s.y*CS+1,CS-2,CS-2,4);
+ctx.fill();
+ctx.shadowBlur=0
+});
+ctx.shadowBlur=25;
+ctx.shadowColor='#f43f5e';
+ctx.fillStyle='#f43f5e';
+ctx.beginPath();
+ctx.arc(food.x*CS+CS/2,food.y*CS+CS/2,CS/2-3,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0
+}
+function updateSnake(){
+dir={...nextDir};
+const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+if(head.x<0||head.x>=W||head.y<0||head.y>=H||snake.some(s=>s.x===head.x&&s.y===head.y)){
+running=false;
+clearInterval(intervalId);
+document.getElementById('snakeScore').textContent=score+' - Game Over!';
+return
+}
+snake.unshift(head);
+if(head.x===food.x&&head.y===food.y){
+score+=10;
+document.getElementById('snakeScore').textContent=score;
+food=randomFood()
+}else{
+snake.pop()
+}
+drawSnake()
+}
+window.startSnake=()=>{
+if(running)return;
+running=true;
+intervalId=setInterval(updateSnake,120)
+};
+window.resetSnake=()=>{
+clearInterval(intervalId);
+resetSnake()
+};
+document.addEventListener('keydown',function handler(e){
+if(currentGame!=='snake'){document.removeEventListener('keydown',handler);return}
+const k=e.key.toLowerCase();
+if((k==='arrowup'||k==='w')&&dir.y===0)nextDir={x:0,y:-1};
+if((k==='arrowdown'||k==='s')&&dir.y===0)nextDir={x:0,y:1};
+if((k==='arrowleft'||k==='a')&&dir.x===0)nextDir={x:-1,y:0};
+if((k==='arrowright'||k==='d')&&dir.x===0)nextDir={x:1,y:0}
+});
+resetSnake()
+}
+
+function initPong(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Move mouse up/down to control paddle. First to 5 points wins!</div><div class="score-board"><span id="p1Score">0</span> - <span id="p2Score">0</span></div><div id="pongContainer" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="startPong()">▶ Start</button><button class="btn btn-secondary" onclick="resetPong()">🔄 Reset</button></div>';
+const W=700,H=400;
+const canvas=createCanvas(Math.min(W,window.innerWidth-60),H*Math.min(1,(window.innerWidth-60)/W));
+document.getElementById('pongContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+const scale=canvas.width/W;
+let ball,p1,p2,p1Score,p2Score,running;
+function resetPong(){
+ball={x:W/2,y:H/2,vx:4,vy:3,r:8};
+p1={y:H/2-40,h:80};
+p2={y:H/2-40,h:80};
+p1Score=0;
+p2Score=0;
+running=false;
+updateScore();
+drawPong()
+}
+function updateScore(){
+document.getElementById('p1Score').textContent=p1Score;
+document.getElementById('p2Score').textContent=p2Score
+}
+function drawPong(){
+ctx.fillStyle='#0f0f1e';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+const s=scale;
+ctx.strokeStyle='rgba(139,92,246,.3)';
+ctx.setLineDash([10,10]);
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.moveTo(canvas.width/2,0);
+ctx.lineTo(canvas.width/2,canvas.height);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.shadowBlur=20;
+ctx.shadowColor='#8b5cf6';
+ctx.fillStyle='#8b5cf6';
+ctx.fillRect(20*s,p1.y*s,12*s,p1.h*s);
+ctx.shadowColor='#d946ef';
+ctx.fillStyle='#d946ef';
+ctx.fillRect((W-32)*s,p2.y*s,12*s,p2.h*s);
+ctx.shadowColor='#22d3ee';
+ctx.fillStyle='#22d3ee';
+ctx.beginPath();
+ctx.arc(ball.x*s,ball.y*s,ball.r*s,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0
+}
+function update(){
+ball.x+=ball.vx;
+ball.y+=ball.vy;
+if(ball.y-ball.r<0||ball.y+ball.r>H)ball.vy*=-1;
+const target=ball.y-p2.h/2;
+p2.y+=(target-p2.y)*.08;
+p2.y=Math.max(0,Math.min(H-p2.h,p2.y));
+if(ball.x-ball.r<32&&ball.y>p1.y&&ball.y<p1.y+p1.h){
+ball.vx=Math.abs(ball.vx)*1.05;
+ball.vy+=(ball.y-(p1.y+p1.h/2))*.1
+}
+if(ball.x+ball.r>W-32&&ball.y>p2.y&&ball.y<p2.y+p2.h){
+ball.vx=-Math.abs(ball.vx)*1.05;
+ball.vy+=(ball.y-(p2.y+p2.h/2))*.1
+}
+if(ball.x<0){p2Score++;updateScore();resetBall()}
+if(ball.x>W){p1Score++;updateScore();resetBall()}
+if(p1Score>=5){running=false;document.getElementById('p1Score').textContent='You Win!'}
+else if(p2Score>=5){running=false;document.getElementById('p2Score').textContent='AI Wins!'}
+drawPong();
+if(running)animFrameId=requestAnimationFrame(update)
+}
+function resetBall(){
+ball={x:W/2,y:H/2,vx:4*(Math.random()>.5?1:-1),vy:3*(Math.random()>.5?1:-1),r:8}
+}
+window.startPong=()=>{
+if(!running){
+running=true;
+update()
+}
+};
+window.resetPong=()=>{
+running=false;
+cancelAnimationFrame(animFrameId);
+resetPong()
+};
+canvas.addEventListener('mousemove',e=>{
+const rect=canvas.getBoundingClientRect();
+const y=(e.clientY-rect.top)/scale;
+p1.y=Math.max(0,Math.min(H-p1.h,y-p1.h/2));
+if(!running)drawPong()
+});
+resetPong()
+}
+
+function initCS(){
+const body=document.getElementById('mBody');
+body.innerHTML='<div class="instructions">Click or press SPACE to cycle colors. Match your color to falling bars!</div><div class="score-board">Score: <span id="csScore">0</span> | Best: <span id="csBest">0</span></div><div id="csContainer" style="display:flex;justify-content:center;"></div><div class="game-toolbar"><button class="btn btn-primary" onclick="startCS()">▶ Start</button><button class="btn btn-secondary" onclick="resetCS()">🔄 Reset</button></div>';
+const W=400,H=500;
+const canvas=createCanvas(Math.min(W,window.innerWidth-60),H);
+document.getElementById('csContainer').appendChild(canvas);
+const ctx=getCtx(canvas);
+const scaleX=canvas.width/W;
+const colors=['#ef4444','#22c55e','#3b82f6','#eab308'];
+const colorNames=['RED','GREEN','BLUE','YELLOW'];
+let playerColor,bars,score,best,running,speed,spawnTimer;
+function resetCS(){
+playerColor=0;
+bars=[];
+score=0;
+speed=3;
+spawnTimer=0;
+running=false;
+document.getElementById('csScore').textContent='0';
+best=parseInt(localStorage.getItem('csBest')||'0');
+document.getElementById('csBest').textContent=best;
+drawCS()
+}
+function drawCS(){
+ctx.fillStyle='#0f0f1e';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+const cx=canvas.width/2,cy=canvas.height-60;
+ctx.shadowBlur=30;
+ctx.shadowColor=colors[playerColor];
+ctx.fillStyle=colors[playerColor];
+ctx.beginPath();
+ctx.arc(cx,cy,30*scaleX,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0;
+bars.forEach(bar=>{
+ctx.fillStyle=colors[bar.color];
+ctx.shadowBlur=10;
+ctx.shadowColor=colors[bar.color];
+ctx.fillRect(bar.x*scaleX,bar.y,bar.w*scaleX,bar.h);
+ctx.shadowBlur=0
+});
+ctx.fillStyle='#fff';
+ctx.font='bold 14px sans-serif';
+ctx.textAlign='center';
+ctx.fillText(colorNames[playerColor],cx,cy+50)
+}
+function updateCS(){
+spawnTimer++;
+if(spawnTimer>90-Math.min(60,score)){
+const barW=W/4;
+const c=Math.floor(Math.random()*4);
+bars.push({x:c*barW,y:-60,w:barW,h:40,color:c});
+spawnTimer=0
+}
+bars.forEach(b=>{
+b.y+=speed+score*.02;
+const pcy=canvas.height-60;
+if(b.y+b.h>pcy-30*scaleX&&b.y<pcy+30*scaleX){
+if(b.color!==playerColor){
+running=false;
+clearInterval(intervalId);
+if(score>best){
+best=score;
+localStorage.setItem('csBest',best);
+document.getElementById('csBest').textContent=best
+}
+document.getElementById('csScore').textContent=score+' - Game Over!';
+return
+}
+}
+});
+bars=bars.filter(b=>b.y<canvas.height);
+score++;
+document.getElementById('csScore').textContent=score;
+drawCS()
+}
+window.startCS=()=>{
+if(!running){
+running=true;
+intervalId=setInterval(updateCS,1000/60)
+}
+};
+window.resetCS=()=>{
+running=false;
+clearInterval(intervalId);
+resetCS()
+};
+function shiftColor(){
+playerColor=(playerColor+1)%4;
+if(!running)drawCS()
+}
+canvas.addEventListener('click',shiftColor);
+document.addEventListener('keydown',function handler(e){
+if(currentGame!=='colorshift'){document.removeEventListener('keydown',handler);return}
+if(e.code==='Space'){
+e.preventDefault();
+shiftColor()
+}
+});
+resetCS()
+}
+
